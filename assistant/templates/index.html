@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="app-frame">
+    <aside class="sidebar">
+        <div class="brand-block">
+            <div class="brand-icon">
+                <span>AI</span>
+            </div>
+            <div>
+                <p class="overline">Workspace</p>
+                <h1>Content Studio</h1>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a class="nav-link active" href="{% url 'home' %}">
+                <i class="fa-solid fa-comments"></i>
+                Studio Chat
+            </a>
+            <a class="nav-link" href="{% url 'history' %}">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                History
+            </a>
+            <a class="nav-link" href="#workspace-panel">
+                <i class="fa-solid fa-sliders"></i>
+                Settings
+            </a>
+        </nav>
+
+        <div class="sidebar-panel">
+            <p class="overline">System</p>
+            <div class="info-stack">
+                <div>
+                    <span class="info-label">Model</span>
+                    <strong>{{ gemini_model }}</strong>
+                </div>
+                <div>
+                    <span class="info-label">Saved Items</span>
+                    <strong>{{ content_count }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-panel sidebar-panel-soft">
+            <p class="overline">Studio Flow</p>
+            <ul class="flow-list">
+                <li>Write one natural-language prompt.</li>
+                <li>Generate a full first draft instantly.</li>
+                <li>Convert the same content for every channel.</li>
+            </ul>
+        </div>
+    </aside>
+
+    <main class="workspace" id="workspace-panel">
+        <section class="workspace-topbar">
+            <div>
+                <p class="overline">Professional AI Writing Assistant</p>
+                <h2>Chat-first content creation with fast multi-channel conversion.</h2>
+            </div>
+            <div class="topbar-badges">
+                <span class="status-pill">
+                    <span class="status-dot"></span>
+                    Gemini Live
+                </span>
+                <span class="status-pill">{{ gemini_model }}</span>
+            </div>
+        </section>
+
+        <section class="chat-layout">
+            <div class="chat-column">
+                <div class="chat-card chat-thread">
+                    <div class="thread-header">
+                        <div>
+                            <p class="overline">Conversation</p>
+                            <h3>Studio Assistant</h3>
+                        </div>
+                        <span id="contentTypeBadge" class="thread-badge">
+                            {% if selected_content %}{{ selected_content.get_content_type_display }}{% else %}Ready{% endif %}
+                        </span>
+                    </div>
+
+                    <div class="thread-messages">
+                        <article class="message-row message-row-user">
+                            <div class="message-avatar message-avatar-user">
+                                <i class="fa-regular fa-user"></i>
+                            </div>
+                            <div class="message-card message-card-user">
+                                <div class="message-meta">
+                                    <span>You</span>
+                                    <span>Prompt</span>
+                                </div>
+                                <textarea id="prompt" class="prompt-editor" placeholder="Ask for anything: Make me a blog about football.">{{ selected_content.prompt|default_if_none:"" }}</textarea>
+                            </div>
+                        </article>
+
+                        <article class="message-row message-row-assistant">
+                            <div class="message-avatar message-avatar-assistant">
+                                <i class="fa-solid fa-sparkles"></i>
+                            </div>
+                            <div class="message-card message-card-assistant">
+                                <div class="message-meta">
+                                    <span>AI Content Studio</span>
+                                    <span id="messageState">Waiting for your prompt</span>
+                                </div>
+
+                                <div id="responseSkeleton" class="response-skeleton hidden" aria-hidden="true">
+                                    <div class="skeleton-line skeleton-line-lg"></div>
+                                    <div class="skeleton-line"></div>
+                                    <div class="skeleton-line"></div>
+                                    <div class="skeleton-line skeleton-line-sm"></div>
+                                </div>
+
+                                <textarea id="content" class="response-editor" placeholder="Your generated content will appear here...">{{ selected_content.content|default_if_none:"" }}</textarea>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="chat-card composer-card">
+                    <div class="composer-head">
+                        <div>
+                            <p class="overline">Generation Controls</p>
+                            <h3>Guide the output</h3>
+                        </div>
+                    </div>
+
+                    <div id="composerSkeleton" class="composer-skeleton hidden" aria-hidden="true">
+                        <div class="skeleton-line skeleton-line-md"></div>
+                        <div class="skeleton-grid">
+                            <div class="skeleton-box">
+                                <div class="skeleton-line skeleton-line-sm"></div>
+                                <div class="skeleton-field"></div>
+                            </div>
+                            <div class="skeleton-box">
+                                <div class="skeleton-line skeleton-line-sm"></div>
+                                <div class="skeleton-field"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-button"></div>
+                    </div>
+
+                    <div class="composer-grid">
+                        <div class="field-block">
+                            <label for="tone">Tone</label>
+                            <select id="tone" class="select-input">
+                                <option value="Professional" {% if selected_content and selected_content.tone == "Professional" %}selected{% endif %}>Professional</option>
+                                <option value="Friendly" {% if selected_content and selected_content.tone == "Friendly" %}selected{% endif %}>Friendly</option>
+                                <option value="Funny" {% if selected_content and selected_content.tone == "Funny" %}selected{% endif %}>Funny</option>
+                                <option value="Marketing" {% if selected_content and selected_content.tone == "Marketing" %}selected{% endif %}>Marketing</option>
+                                <option value="Inspirational" {% if selected_content and selected_content.tone == "Inspirational" %}selected{% endif %}>Inspirational</option>
+                            </select>
+                        </div>
+                        <div class="field-block">
+                            <label for="length">Length</label>
+                            <select id="length" class="select-input">
+                                <option value="Short" {% if selected_content and selected_content.length == "Short" %}selected{% endif %}>Short</option>
+                                <option value="Medium" {% if not selected_content or selected_content.length == "Medium" %}selected{% endif %}>Medium</option>
+                                <option value="Long" {% if selected_content and selected_content.length == "Long" %}selected{% endif %}>Long</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button id="generateBtn" class="primary-cta">
+                        <i class="fa-solid fa-arrow-up"></i>
+                        Generate Content
+                    </button>
+                </div>
+            </div>
+
+            <aside class="tool-column">
+                <div class="chat-card tools-card">
+                    <div class="tool-head">
+                        <div>
+                            <p class="overline">Convert Output</p>
+                            <h3>Repurpose instantly</h3>
+                        </div>
+                    </div>
+
+                    <div id="toolsSkeleton" class="tools-skeleton hidden" aria-hidden="true">
+                        <div class="skeleton-grid skeleton-grid-2">
+                            <div class="skeleton-pill"></div>
+                            <div class="skeleton-pill"></div>
+                            <div class="skeleton-pill"></div>
+                            <div class="skeleton-pill"></div>
+                        </div>
+                    </div>
+
+                    <div class="tool-grid">
+                        <button class="tool-pill convert-button" data-type="blog">
+                            <i class="fa-solid fa-newspaper"></i>
+                            Blog
+                        </button>
+                        <button class="tool-pill convert-button" data-type="instagram">
+                            <i class="fa-brands fa-instagram"></i>
+                            Instagram
+                        </button>
+                        <button class="tool-pill convert-button" data-type="twitter">
+                            <i class="fa-brands fa-x-twitter"></i>
+                            Twitter / X
+                        </button>
+                        <button class="tool-pill convert-button" data-type="linkedin">
+                            <i class="fa-brands fa-linkedin-in"></i>
+                            LinkedIn
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chat-card tools-card">
+                    <div class="tool-head">
+                        <div>
+                            <p class="overline">Actions</p>
+                            <h3>Manage response</h3>
+                        </div>
+                    </div>
+
+                    <div class="tool-stack">
+                        <button id="copyBtn" class="secondary-action">
+                            <i class="fa-regular fa-copy"></i>
+                            Copy
+                        </button>
+                        <button id="clearBtn" class="secondary-action">
+                            <i class="fa-solid fa-eraser"></i>
+                            Clear
+                        </button>
+                        <button id="downloadTxtBtn" class="secondary-action">
+                            <i class="fa-solid fa-file-lines"></i>
+                            Download TXT
+                        </button>
+                        <button id="downloadPdfBtn" class="secondary-action">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            Download PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chat-card insight-card">
+                    <p class="overline">Best Use</p>
+                    <h3>Prompt naturally</h3>
+                    <p>Describe the outcome you want in plain language. The studio will generate a first draft, then reshape it for each platform without refreshing the page.</p>
+                </div>
+            </aside>
+        </section>
+    </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="loadingOverlay" class="floating-loader hidden" aria-live="polite">
+    <div class="floating-loader-card">
+        <div class="floating-loader-spinner"></div>
+        <p id="loadingText">Generating content...</p>
+    </div>
+</div>
+{% endblock %}

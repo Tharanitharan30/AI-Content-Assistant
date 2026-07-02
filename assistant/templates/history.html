@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="app-frame">
+    <aside class="sidebar">
+        <div class="brand-block">
+            <div class="brand-icon">
+                <span>AI</span>
+            </div>
+            <div>
+                <p class="overline">Workspace</p>
+                <h1>Content Studio</h1>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a class="nav-link" href="{% url 'home' %}">
+                <i class="fa-solid fa-comments"></i>
+                Studio Chat
+            </a>
+            <a class="nav-link active" href="{% url 'history' %}">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                History
+            </a>
+            <a class="nav-link" href="{% url 'home' %}#workspace-panel">
+                <i class="fa-solid fa-sliders"></i>
+                Settings
+            </a>
+        </nav>
+
+        <div class="sidebar-panel">
+            <p class="overline">History Summary</p>
+            <div class="info-stack">
+                <div>
+                    <span class="info-label">Results</span>
+                    <strong>{{ result_count }}</strong>
+                </div>
+                <div>
+                    <span class="info-label">Model</span>
+                    <strong>{{ gemini_model }}</strong>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="workspace">
+        <section class="workspace-topbar">
+            <div>
+                <p class="overline">Saved Work</p>
+                <h2>Review previous prompts, reopen strong drafts, and keep your library organized.</h2>
+            </div>
+        </section>
+
+        <section class="history-shell">
+            <div class="chat-card history-search-card">
+                <form method="get" class="history-search-form">
+                    <div class="search-input-wrap">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" name="q" value="{{ query }}" placeholder="Search by title, prompt, tone, type..." class="history-search-input">
+                    </div>
+                    <button type="submit" class="primary-cta primary-cta-compact">
+                        <i class="fa-solid fa-sliders"></i>
+                        Search
+                    </button>
+                </form>
+            </div>
+
+            <div class="history-list">
+                {% for item in contents %}
+                <article id="history-row-{{ item.id }}" class="chat-card history-item-card">
+                    <div class="history-item-head">
+                        <div>
+                            <span class="history-type">{{ item.get_content_type_display }}</span>
+                            <h3>{{ item.title }}</h3>
+                        </div>
+                        <span class="history-date">{{ item.created_at|date:"Y-m-d H:i" }}</span>
+                    </div>
+
+                    <div class="history-meta-row">
+                        <span>Tone: {{ item.tone }}</span>
+                        <span>Length: {{ item.length }}</span>
+                    </div>
+
+                    <p class="history-prompt">{{ item.prompt|default:"No prompt saved."|truncatechars:180 }}</p>
+                    <p class="history-preview">{{ item.content|truncatechars:280 }}</p>
+
+                    <div class="history-actions">
+                        <a class="secondary-action secondary-action-link" href="{% url 'home' %}?content_id={{ item.id }}">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            Open in Studio
+                        </a>
+                        <button
+                            type="button"
+                            class="secondary-action secondary-action-danger delete-history-btn"
+                            data-id="{{ item.id }}"
+                            data-url="{% url 'delete_content' item.id %}"
+                        >
+                            <i class="fa-solid fa-trash"></i>
+                            Delete
+                        </button>
+                    </div>
+                </article>
+                {% empty %}
+                <div class="chat-card empty-history-card">
+                    <p class="overline">No Saved Content</p>
+                    <h3>Your history is empty.</h3>
+                    <p>Generate content from the studio chat and it will appear here automatically.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="toast" class="toast"></div>
+{% endblock %}
